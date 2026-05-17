@@ -66,13 +66,22 @@ public:
 	bool isUnresponsive(int registration_id);
 	bool allowUpdateWhileArmed() const { return _param_com_mode_arm_chk.get(); }
 private:
-	static constexpr hrt_abstime REQUEST_TIMEOUT = 50_ms;
+	static constexpr hrt_abstime REQUEST_TIMEOUT = 180_ms;
 	static constexpr hrt_abstime UPDATE_INTERVAL = 300_ms;
 	static_assert(REQUEST_TIMEOUT < UPDATE_INTERVAL, "keep timeout < update interval");
-	static constexpr int NUM_NO_REPLY_UNTIL_UNRESPONSIVE = 3; ///< Mode timeout = this value * UPDATE_INTERVAL
-	/// Timeout directly after registering (in some cases ROS can take a while until the subscription gets the first
-	/// sample, around 800ms was observed)
-	static constexpr int NUM_NO_REPLY_UNTIL_UNRESPONSIVE_INIT = 10;
+	// Bumped 10 → 30 (Fix A). Steady-state XRCE-DDS over serial has periodic reply gaps of
+	// ~5-8 s (multi-second packet bursts from FT232/Cube Black TELEM2). At the prior 10
+	// (~3 s), a single such gap was enough to trip mode_req_other for the armed mode →
+	// FailsafeBase::modeCanRun() returns false → failsafe falls back to AUTO_LAND →
+	// RoverLandDetector returns landed=true → COM_DISARM_LAND hysteresis (2 s) →
+	// disarm(LANDING). 30 (~9 s) absorbs the worst observed bursts; if a real failure
+	// extends past 9 s the mode still gets flagged.
+	static constexpr int NUM_NO_REPLY_UNTIL_UNRESPONSIVE = 30; ///< Mode timeout = this value * UPDATE_INTERVAL
+	/// Timeout directly after registering. On XRCE-DDS over serial the startup burst (multiple
+	/// rover modes registering within ~1 s) routinely loses 5-10 of the first replies before the
+	/// new registration's subscription is fully attached on PX4's side. Bumped to 30 (~9 s) so a
+	/// fresh registration doesn't get flagged unresponsive by the registration race itself.
+	static constexpr int NUM_NO_REPLY_UNTIL_UNRESPONSIVE_INIT = 30;
 
 	void checkNonRegisteredModes(const Context &context, Report &reporter) const;
 

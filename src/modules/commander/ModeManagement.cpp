@@ -388,20 +388,18 @@ void ModeManagement::update(bool armed, uint8_t user_intended_nav_state, UpdateR
 		}
 
 	} else {
-		// Check for unresponsive modes
-		for (int i = Modes::FIRST_EXTERNAL_NAV_STATE; i <= Modes::LAST_EXTERNAL_NAV_STATE; ++i) {
-			if (_modes.valid(i)) {
-				const Modes::Mode &mode = _modes.mode(i);
-
-				// Remove only if not currently selected
-				if (user_intended_nav_state != i && _external_checks.isUnresponsive(mode.arming_check_registration_id)) {
-					PX4_DEBUG("Removing unresponsive mode %i", i);
-					_external_checks.removeRegistration(mode.arming_check_registration_id, i);
-					removeModeExecutor(mode.mode_executor_registration_id);
-					_modes.removeExternalMode(i, mode.name);
-				}
-			}
-		}
+		// NOTE: previously this block auto-removed any external mode whose registration
+		// was marked unresponsive (10 consecutive missed arming_check_reply cycles).
+		// Removal also tore down the mode_executor and pruned the mode from the _modes
+		// table, making recovery impossible from the ROS side: the lib's reply loop kept
+		// running but PX4 had no registration to match the replies against. On XRCE-DDS
+		// over serial, the startup race (4 modes registering inside ~1 s) routinely
+		// trips this, dropping 1-3 modes before the user ever sees them.
+		//
+		// Keep the registration intact: externalChecks already clears the mode's can_set
+		// bit while it's flagged, so the mode is non-selectable to the user. When replies
+		// resume, externalChecks flips isUnresponsive() back to false (see line ~246) and
+		// can_set is restored automatically -- no executor rebuild needed.
 
 		// As we're disarmed we can use the user intended mode, as no failsafe will be active.
 		// Note that this might not be true if COM_MODE_ARM_CHK is set

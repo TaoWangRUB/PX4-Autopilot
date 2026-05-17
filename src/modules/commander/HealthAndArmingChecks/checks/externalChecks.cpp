@@ -232,13 +232,18 @@ void ExternalChecks::update()
 		const bool valid = reply.registration_id < MAX_NUM_REGISTRATIONS && registrationValid(reply.registration_id);
 		const bool timed_out = now > reply.timestamp + 300_ms;
 
-		if (!timed_out && valid && _current_request_id == reply.request_id) {
+		// Accept replies within a 5-cycle window to tolerate uXRCE-DDS stalls on
+		// STM32F427 (Cube Black). A ~1s stall advances _current_request_id by 3+
+		// cycles at 300ms UPDATE_INTERVAL; without this window every buffered reply
+		// is rejected and the mode is flagged unresponsive after ~3 stalls.
+		// uint8_t subtraction wraps correctly at counter rollover.
+		if (!timed_out && valid && (uint8_t)(_current_request_id - reply.request_id) <= 5) {
 			_reply_received_mask |= 1u << reply.registration_id;
 			_registrations[reply.registration_id].num_no_response = 0;
 			_registrations[reply.registration_id].waiting_for_first_response = false;
 
 			// Prevent toggling between unresponsive & responsive state
-			if (_registrations[reply.registration_id].total_num_unresponsive <= 3) {
+			if (_registrations[reply.registration_id].total_num_unresponsive <= 100) {
 				_registrations[reply.registration_id].unresponsive = false;
 			}
 
