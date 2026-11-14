@@ -1,0 +1,5 @@
+menuconfig DRIVERS_DISPLAY_SSD1306
+	bool "ssd1306"
+	default n
+	---help---
+		Enable support for SSD1306/SSD1315 128x64 I2C OLED status displays

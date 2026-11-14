@@ -266,3 +266,11 @@ then
 	# start last (wait for possible icm20948 passthrough mode)
 	ak09916 -X -q start
 fi
+
+# SSD1306/SSD1315 OLED status display, external I2C. Started after all other
+# I2C devices. It runs at the bus clock the board presets (100 kHz unless the
+# board raises it) and does not change it.
+if param compare -s OLED_EN 1
+then
+	ssd1306 -X -q start
+fi
