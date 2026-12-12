@@ -95,3 +95,17 @@ parameters:
         increment: 0.01
         decimal: 2
         default: 0.2
+
+      RA_STOP_BRAKE:
+        description:
+          short: Brake to standstill at a zero speed setpoint
+          long: |
+            Disabled: Once the (rate limited) speed setpoint is zero the speed controller is off and
+            the throttle is zero, the rover is slowed down by its motor and ESC alone.
+            Enabled: The proportional term of the speed controller keeps opposing the measured speed
+            until it is below RO_SPEED_TH, while a valid speed estimate is available. Only for a
+            drive that can apply a throttle against the direction of motion. Use it with
+            RA_RATE_SPD_SRC set to the measured speed: with the throttle based speed the yaw rate
+            controller takes the braking throttle for driving backwards and steers the wrong way.
+        type: boolean
+        default: 0

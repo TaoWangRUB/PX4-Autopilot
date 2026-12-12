@@ -109,6 +109,9 @@ private:
 	hrt_abstime _timestamp{0};
 	Quatf _vehicle_attitude_quaternion{};
 	float _vehicle_speed{0.f}; // [m/s] Positiv: Forwards, Negativ: Backwards
+	bool _vehicle_speed_valid{false}; // From a valid velocity estimate after the first attitude sample
+	bool _vehicle_attitude_valid{false};
+	hrt_abstime _vehicle_speed_timestamp{0};
 	float _speed_setpoint{NAN};
 
 	// Controllers
@@ -123,6 +126,7 @@ private:
 		(ParamFloat<px4::params::RO_DECEL_LIM>)     _param_ro_decel_limit,
 		(ParamFloat<px4::params::RO_JERK_LIM>)      _param_ro_jerk_limit,
 		(ParamFloat<px4::params::RO_SPEED_LIM>)     _param_ro_speed_limit,
-		(ParamFloat<px4::params::RO_SPEED_TH>)      _param_ro_speed_th
+		(ParamFloat<px4::params::RO_SPEED_TH>)      _param_ro_speed_th,
+		(ParamBool<px4::params::RA_STOP_BRAKE>)     _param_ra_stop_brake
 	)
 };

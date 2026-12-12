@@ -69,11 +69,14 @@ void AckermannSpeedControl::updateSpeedControl()
 	if (PX4_ISFINITE(_speed_setpoint)) {
 		const float speed_setpoint = math::constrain(_speed_setpoint, -_param_ro_speed_limit.get(),
 					     _param_ro_speed_limit.get());
+		// Brake at a zero setpoint only with a valid and recent speed estimate
+		const bool brake_at_zero = _param_ra_stop_brake.get() && _vehicle_speed_valid
+					   && hrt_elapsed_time(&_vehicle_speed_timestamp) < 500_ms;
 		rover_throttle_setpoint_s rover_throttle_setpoint{};
 		rover_throttle_setpoint.timestamp = _timestamp;
 		rover_throttle_setpoint.throttle_body_x = RoverControl::speedControl(_adjusted_speed_setpoint, _pid_speed,
 				speed_setpoint, _vehicle_speed, _param_ro_accel_limit.get(), _param_ro_decel_limit.get(),
-				_param_ro_max_thr_speed.get(), dt);
+				_param_ro_max_thr_speed.get(), dt, brake_at_zero);
 		rover_throttle_setpoint.throttle_body_y = NAN;
 		_rover_throttle_setpoint_pub.publish(rover_throttle_setpoint);
 	}
@@ -96,6 +99,7 @@ void AckermannSpeedControl::updateSubscriptions()
 		vehicle_attitude_s vehicle_attitude{};
 		_vehicle_attitude_sub.copy(&vehicle_attitude);
 		_vehicle_attitude_quaternion = matrix::Quatf(vehicle_attitude.q);
+		_vehicle_attitude_valid = true;
 	}
 
 	if (_vehicle_local_position_sub.updated()) {
@@ -105,6 +109,8 @@ void AckermannSpeedControl::updateSubscriptions()
 		Vector3f velocity_xyz = _vehicle_attitude_quaternion.rotateVectorInverse(velocity_ned);
 		Vector2f velocity_2d = Vector2f(velocity_xyz(0), velocity_xyz(1));
 		_vehicle_speed = velocity_2d.norm() > _param_ro_speed_th.get() ? sign(velocity_2d(0)) * velocity_2d.norm() : 0.f;
+		_vehicle_speed_valid = vehicle_local_position.v_xy_valid && _vehicle_attitude_valid && PX4_ISFINITE(_vehicle_speed);
+		_vehicle_speed_timestamp = vehicle_local_position.timestamp;
 	}
 
 	if (_rover_speed_setpoint_sub.updated()) {

@@ -87,10 +87,12 @@ float attitudeControl(SlewRateYaw<float> &adjusted_yaw_setpoint, PID &pid_yaw, f
  * @param max_decel Maximum allowed deceleration [m/s^2]
  * @param max_thr_speed Speed at maximum throttle [m/s]
  * @param dt Time since last update [s]
+ * @param brake_at_zero At a zero speed setpoint keep opposing the measured speed with the proportional term (default: throttle zero)
  * @return Throttle setpoint [-1, 1]
  */
 float speedControl(SlewRate<float> &speed_with_rate_limit, PID &pid_speed, float speed_setpoint,
-		   float vehicle_speed, float max_accel, float max_decel, float max_thr_speed, float dt);
+		   float vehicle_speed, float max_accel, float max_decel, float max_thr_speed, float dt,
+		   bool brake_at_zero = false);
 
 /**
  * Applies yaw acceleration slew rate to a yaw rate setpoint and calculates the necessary speed diff setpoint

@@ -105,7 +105,8 @@ float attitudeControl(SlewRateYaw<float> &adjusted_yaw_setpoint, PID &pid_yaw,
 }
 
 float speedControl(SlewRate<float> &speed_with_rate_limit, PID &pid_speed, const float speed_setpoint,
-		   const float vehicle_speed, const float max_accel, const float max_decel, const float max_thr_speed, const float dt)
+		   const float vehicle_speed, const float max_accel, const float max_decel, const float max_thr_speed, const float dt,
+		   const bool brake_at_zero)
 {
 	// Sanitize inputs
 	if (!PX4_ISFINITE(speed_setpoint) || !PX4_ISFINITE(vehicle_speed) || !PX4_ISFINITE(dt)) {
@@ -154,6 +155,12 @@ float speedControl(SlewRate<float> &speed_with_rate_limit, PID &pid_speed, const
 
 	} else {
 		pid_speed.resetIntegral();
+
+		// Brake to standstill: proportional term only, so that the throttle always opposes the motion
+		if (brake_at_zero && fabsf(vehicle_speed) > FLT_EPSILON) {
+			pid_speed.setSetpoint(0.f);
+			forward_speed_normalized += pid_speed.update(vehicle_speed, dt, false);
+		}
 	}
 
 

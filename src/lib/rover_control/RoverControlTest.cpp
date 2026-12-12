@@ -155,3 +155,48 @@ TEST(steeringSpeed, minimumSpeedAndStandstill)
 	// A negative minimum speed is ignored
 	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.5f, 0.1f, true, -1.f, 0.03f), 0.1f);
 }
+
+TEST(speedControl, zeroSetpointWhileMoving)
+{
+	const float max_thr_speed = 3.85f;
+	const float dt = 0.01f;
+	SlewRate<float> speed_setpoint{0.f};
+	PID pid;
+	pid.setGains(0.5f, 0.05f, 0.f);
+	pid.setIntegralLimit(1.f);
+	pid.setOutputLimit(1.f);
+
+	auto drive = [&](bool brake_at_zero) { // 1 s below a setpoint of 2 m/s leaves an integral
+		float throttle = NAN;
+
+		for (int i = 0; i < 100; i++) {
+			throttle = RoverControl::speedControl(speed_setpoint, pid, 2.f, 1.5f, -1.f, -1.f, max_thr_speed, dt,
+							      brake_at_zero);
+		}
+
+		return throttle;
+	};
+
+	// A non-zero setpoint is controlled the same way with and without the option
+	const float throttle_default = drive(false);
+	const float integral_default = pid.getIntegral();
+	pid.resetIntegral();
+	EXPECT_FLOAT_EQ(drive(true), throttle_default);
+	EXPECT_FLOAT_EQ(pid.getIntegral(), integral_default);
+	EXPECT_GT(integral_default, 0.f);
+
+	// Default: zero throttle while the rover still moves, the integral is reset
+	EXPECT_FLOAT_EQ(RoverControl::speedControl(speed_setpoint, pid, 0.f, 1.5f, -1.f, -1.f, max_thr_speed, dt), 0.f);
+	EXPECT_FLOAT_EQ(pid.getIntegral(), 0.f);
+
+	// Braking: the throttle opposes the motion with the proportional term alone, in both directions
+	drive(true);
+	EXPECT_FLOAT_EQ(RoverControl::speedControl(speed_setpoint, pid, 0.f, 1.5f, -1.f, -1.f, max_thr_speed, dt, true), -0.75f);
+	EXPECT_FLOAT_EQ(pid.getIntegral(), 0.f);
+	EXPECT_FLOAT_EQ(RoverControl::speedControl(speed_setpoint, pid, 0.f, -0.4f, -1.f, -1.f, max_thr_speed, dt, true), 0.2f);
+	EXPECT_FLOAT_EQ(RoverControl::speedControl(speed_setpoint, pid, 0.f, 3.f, -1.f, -1.f, max_thr_speed, dt, true), -1.f);
+	EXPECT_FLOAT_EQ(pid.getIntegral(), 0.f);
+
+	// Braking at standstill: zero throttle
+	EXPECT_FLOAT_EQ(RoverControl::speedControl(speed_setpoint, pid, 0.f, 0.f, -1.f, -1.f, max_thr_speed, dt, true), 0.f);
+}

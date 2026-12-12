@@ -52,6 +52,16 @@ To tune the velocity controller configure the following [parameters](../advanced
 5. (Advanced) [RO_SPEED_TH](#RO_SPEED_TH) [m/s]: The minimum threshold for the speed measurement not to be interpreted as zero.
    This can be used to cut off measurement noise when the rover is standing still.
 
+6. (Advanced, Ackermann only) [RA_STOP_BRAKE](#RA_STOP_BRAKE) [-]: Brake to standstill at a zero speed setpoint.
+   By default the speed controller is off once the (rate limited) speed setpoint is zero: the throttle is zero and the rover is slowed down by its motor and ESC alone.
+   If enabled, the proportional term of the speed controller keeps opposing the measured speed until it is below [RO_SPEED_TH](#RO_SPEED_TH), while a valid speed estimate is available.
+   Set [RO_SPEED_TH](#RO_SPEED_TH) above the error of the speed estimate at standstill, and use the option with [RA_RATE_SPD_SRC](../advanced_config/parameter_reference.md#RA_RATE_SPD_SRC) set to the measured speed: with the throttle based speed the yaw rate controller takes the braking throttle for driving backwards and steers the wrong way while the rover stops.
+
+   ::: warning
+   Only enable this for a drive that can apply a throttle against the direction of motion.
+   Check how your ESC handles a reverse throttle while driving forwards (brake, reverse, or brake first and reverse on the second request) before you enable it.
+   :::
+
 ## Manual Position Mode Parameters
 
 These steps are only necessary if you are tuning/want to unlock the manual [Position mode](../flight_modes_rover/manual.md#position-mode). Otherwise, you can continue with [position tuning](position_tuning.md) where these same parameters will also be configured.
@@ -113,6 +123,7 @@ Both these setpoint are then sent to their own closed loop speed controllers.
 | <a id="RO_SPEED_P"></a>[RO_SPEED_P](../advanced_config/parameter_reference.md#RO_SPEED_P)                   | Proportional gain for speed controller     | -     |
 | <a id="RO_SPEED_I"></a>[RO_SPEED_I](../advanced_config/parameter_reference.md#RO_SPEED_I)                   | Integral gain for speed controller         | -     |
 | <a id="RO_SPEED_TH"></a>[RO_SPEED_TH](../advanced_config/parameter_reference.md#RO_SPEED_TH)                | (Advanced) Speed measurement threshold     | $m/s$ |
+| <a id="RA_STOP_BRAKE"></a>[RA_STOP_BRAKE](../advanced_config/parameter_reference.md#RA_STOP_BRAKE)          | (Advanced, Ackermann) Brake at zero speed  | -     |
 
 ### Pure Pursuit
 
