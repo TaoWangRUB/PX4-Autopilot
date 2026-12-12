@@ -144,6 +144,7 @@ void AckermannRateControl::updateSubscriptions()
 		vehicle_attitude_s vehicle_attitude{};
 		_vehicle_attitude_sub.copy(&vehicle_attitude);
 		_vehicle_attitude_quaternion = matrix::Quatf(vehicle_attitude.q);
+		_vehicle_attitude_valid = true;
 	}
 
 	if (_vehicle_local_position_sub.updated()) {
@@ -151,7 +152,7 @@ void AckermannRateControl::updateSubscriptions()
 		_vehicle_local_position_sub.copy(&vehicle_local_position);
 		const matrix::Vector3f velocity_ned(vehicle_local_position.vx, vehicle_local_position.vy, vehicle_local_position.vz);
 		_measured_speed = _vehicle_attitude_quaternion.rotateVectorInverse(velocity_ned)(0);
-		_measured_speed_valid = vehicle_local_position.v_xy_valid;
+		_measured_speed_valid = vehicle_local_position.v_xy_valid && _vehicle_attitude_valid;
 		_measured_speed_timestamp = vehicle_local_position.timestamp;
 	}
 

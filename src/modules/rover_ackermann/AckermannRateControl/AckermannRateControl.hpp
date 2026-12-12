@@ -114,6 +114,7 @@ private:
 	bool _measured_speed_valid{false};
 	hrt_abstime _measured_speed_timestamp{0};
 	matrix::Quatf _vehicle_attitude_quaternion{};
+	bool _vehicle_attitude_valid{false}; // An attitude sample has been received
 	float _max_yaw_rate{0.f};
 	float _vehicle_yaw_rate{0.f};
 	float _yaw_rate_setpoint{NAN};
