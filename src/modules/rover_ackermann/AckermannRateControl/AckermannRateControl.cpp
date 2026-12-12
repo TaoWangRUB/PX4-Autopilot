@@ -134,10 +134,32 @@ void AckermannRateControl::updateSubscriptions()
 	if (_actuator_motors_sub.updated()) {
 		actuator_motors_s actuator_motors;
 		_actuator_motors_sub.copy(&actuator_motors);
-		_estimated_speed = math::interpolate<float>(actuator_motors.control[0], -1.f, 1.f,
-				   -_param_ro_max_thr_speed.get(), _param_ro_max_thr_speed.get());
-		_estimated_speed = fabsf(_estimated_speed) >  _param_ro_speed_th.get() ? _estimated_speed : 0.f;
+		_throttle_speed = math::interpolate<float>(actuator_motors.control[0], -1.f, 1.f,
+				  -_param_ro_max_thr_speed.get(), _param_ro_max_thr_speed.get());
+		_throttle_speed = fabsf(_throttle_speed) >  _param_ro_speed_th.get() ? _throttle_speed : 0.f;
 	}
+
+	// Measured forward speed
+	if (_vehicle_attitude_sub.updated()) {
+		vehicle_attitude_s vehicle_attitude{};
+		_vehicle_attitude_sub.copy(&vehicle_attitude);
+		_vehicle_attitude_quaternion = matrix::Quatf(vehicle_attitude.q);
+	}
+
+	if (_vehicle_local_position_sub.updated()) {
+		vehicle_local_position_s vehicle_local_position{};
+		_vehicle_local_position_sub.copy(&vehicle_local_position);
+		const matrix::Vector3f velocity_ned(vehicle_local_position.vx, vehicle_local_position.vy, vehicle_local_position.vz);
+		_measured_speed = _vehicle_attitude_quaternion.rotateVectorInverse(velocity_ned)(0);
+		_measured_speed_valid = vehicle_local_position.v_xy_valid;
+		_measured_speed_timestamp = vehicle_local_position.timestamp;
+	}
+
+	// Speed the controller steers with: the throttle based estimate, or the measured speed while it is valid
+	const bool measured_speed_valid = _measured_speed_valid && PX4_ISFINITE(_measured_speed)
+					  && hrt_elapsed_time(&_measured_speed_timestamp) < 500_ms;
+	_estimated_speed = RoverControl::steeringSpeed(_param_ra_rate_spd_src.get() == 1, _throttle_speed, _measured_speed,
+			   measured_speed_valid, _param_ra_rate_spd_min.get(), _param_ro_speed_th.get());
 
 	if (_rover_rate_setpoint_sub.updated()) {
 		rover_rate_setpoint_s rover_rate_setpoint{};

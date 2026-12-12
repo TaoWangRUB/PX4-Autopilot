@@ -108,6 +108,10 @@ For driving this means that the same right hand stick input will cause a differe
 By limiting the maximum yaw rate, we can restrict the steering angle based on the speed, which can prevent the rover from rolling over.
 This mode will feel more like "driving a car" than [Manual mode](../flight_modes_rover/manual.md#manual-mode).
 
+By default the forward speed $v$ is estimated from the throttle ([RO_MAX_THR_SPEED](../advanced_config/parameter_reference.md#RO_MAX_THR_SPEED)), so that the yaw rate controller does not need a speed estimate.
+This estimate is wrong while the rover accelerates or brakes, the more so the slower the motor follows the throttle.
+With [RA_RATE_SPD_SRC](../advanced_config/parameter_reference.md#RA_RATE_SPD_SRC) set to the measured speed, the controller uses the measured forward speed while a valid velocity estimate is available, and at least [RA_RATE_SPD_MIN](../advanced_config/parameter_reference.md#RA_RATE_SPD_MIN) while the rover drives.
+
 #### Differential/Mecanum
 
 <!-- prettier-ignore -->

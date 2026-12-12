@@ -51,6 +51,8 @@
 #include <uORB/topics/rover_steering_setpoint.h>
 #include <uORB/topics/rover_rate_status.h>
 #include <uORB/topics/actuator_motors.h>
+#include <uORB/topics/vehicle_attitude.h>
+#include <uORB/topics/vehicle_local_position.h>
 
 /**
  * @brief Class for ackermann rate control.
@@ -97,14 +99,21 @@ private:
 	uORB::Subscription _rover_rate_setpoint_sub{ORB_ID(rover_rate_setpoint)};
 	uORB::Subscription _vehicle_angular_velocity_sub{ORB_ID(vehicle_angular_velocity)};
 	uORB::Subscription _actuator_motors_sub{ORB_ID(actuator_motors)};
+	uORB::Subscription _vehicle_attitude_sub{ORB_ID(vehicle_attitude)};
+	uORB::Subscription _vehicle_local_position_sub{ORB_ID(vehicle_local_position)};
 
 	// uORB publications
 	uORB::Publication<rover_steering_setpoint_s> _rover_steering_setpoint_pub{ORB_ID(rover_steering_setpoint)};
 	uORB::Publication<rover_rate_status_s>       _rover_rate_status_pub{ORB_ID(rover_rate_status)};
 
 	// Variables
-	float _estimated_speed{0.f}; /*Vehicle speed estimated by interpolating [actuatorMotorSetpoint,  _estimated_speed]
+	float _estimated_speed{0.f}; // Forward speed the controller steers with (RoverControl::steeringSpeed)
+	float _throttle_speed{0.f}; /*Vehicle speed estimated by interpolating [actuatorMotorSetpoint,  _throttle_speed]
 					       between [0, 0] and [1, _param_ro_max_thr_speed].*/
+	float _measured_speed{0.f}; // Measured forward speed in body frame
+	bool _measured_speed_valid{false};
+	hrt_abstime _measured_speed_timestamp{0};
+	matrix::Quatf _vehicle_attitude_quaternion{};
 	float _max_yaw_rate{0.f};
 	float _vehicle_yaw_rate{0.f};
 	float _yaw_rate_setpoint{NAN};
@@ -124,6 +133,8 @@ private:
 		(ParamFloat<px4::params::RO_YAW_RATE_I>)    _param_ro_yaw_rate_i,
 		(ParamFloat<px4::params::RO_YAW_ACCEL_LIM>) _param_ro_yaw_accel_limit,
 		(ParamFloat<px4::params::RO_SPEED_TH>)      _param_ro_speed_th,
-		(ParamFloat<px4::params::RO_YAW_RATE_CORR>) _param_ro_yaw_rate_corr
+		(ParamFloat<px4::params::RO_YAW_RATE_CORR>) _param_ro_yaw_rate_corr,
+		(ParamInt<px4::params::RA_RATE_SPD_SRC>)    _param_ra_rate_spd_src,
+		(ParamFloat<px4::params::RA_RATE_SPD_MIN>)  _param_ra_rate_spd_min
 	)
 };

@@ -114,6 +114,23 @@ float rateControl(SlewRate<float> &adjusted_yaw_rate_setpoint, PID &pid_yaw_rate
 		  float wheel_track, float dt);
 
 /**
+ * @brief Forward speed a steered rover's yaw rate controller steers with.
+ * The steering angle for a yaw rate depends on the forward speed. The speed estimated from the throttle needs no
+ * speed estimate, but it is wrong while the rover accelerates or brakes (and has the wrong sign when the rover
+ * brakes with a reversed throttle). The measured speed is right then, but a poor divisor close to standstill.
+ * @param use_measured_speed Use the measured speed while it is valid.
+ * @param throttle_speed Speed estimated from the throttle [m/s] (zero below the speed threshold).
+ * @param measured_speed Measured forward speed in body frame [m/s].
+ * @param measured_speed_valid The measured speed can be used.
+ * @param min_speed Lowest magnitude returned while the rover drives or starts to drive [m/s].
+ * @param speed_threshold Magnitude below which the measured speed counts as zero [m/s].
+ * @return Signed forward speed [m/s], zero at standstill. The throttle based estimate if the measured speed is
+ * not used.
+ */
+float steeringSpeed(bool use_measured_speed, float throttle_speed, float measured_speed, bool measured_speed_valid,
+		    float min_speed, float speed_threshold);
+
+/**
  * Projects positionSetpointTriplet waypoints from global to ned frame.
  * @param curr_wp_ned Current waypoint in NED frame (Updated by this function)
  * @param prev_wp_ned Previous waypoint in NED frame (Updated by this function)

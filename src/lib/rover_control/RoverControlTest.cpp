@@ -113,3 +113,45 @@ TEST(calcWaypointTransitionAngle, validInputs)
 	const float angle6 = RoverControl::calcWaypointTransitionAngle(prev_wp_ned, curr_wp_ned, next_wp_ned);
 	EXPECT_FALSE(PX4_ISFINITE(angle6));
 }
+
+TEST(steeringSpeed, throttleEstimateWhenMeasuredSpeedIsNotUsed)
+{
+	// Source throttle: the throttle based estimate whatever the measured speed
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(false, 1.5f, 0.4f, true, 0.2f, 0.03f), 1.5f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(false, -0.5f, 0.4f, true, 0.2f, 0.03f), -0.5f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(false, 0.f, 0.4f, true, 0.2f, 0.03f), 0.f);
+	// Measured speed not valid or not finite: fall back to the throttle based estimate
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 1.5f, 0.4f, false, 0.2f, 0.03f), 1.5f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 1.5f, NAN, true, 0.2f, 0.03f), 1.5f);
+}
+
+TEST(steeringSpeed, measuredSpeedWhileDriving)
+{
+	// Accelerating: the throttle leads the speed
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 2.45f, 1.f, true, 0.2f, 0.03f), 1.f);
+	// Braking: the throttle is behind the speed
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.55f, 2.f, true, 0.2f, 0.03f), 2.f);
+	// Braking with a reversed throttle while rolling forwards: still forwards
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, -0.45f, 1.f, true, 0.2f, 0.03f), 1.f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, -0.45f, 0.1f, true, 0.2f, 0.03f), 0.2f);
+	// Coasting without throttle
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.f, 0.8f, true, 0.2f, 0.03f), 0.8f);
+	// Driving backwards, also while braking with a forward throttle
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, -0.9f, -0.5f, true, 0.2f, 0.03f), -0.5f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.3f, -0.5f, true, 0.2f, 0.03f), -0.5f);
+}
+
+TEST(steeringSpeed, minimumSpeedAndStandstill)
+{
+	// Slower than the minimum speed: the minimum speed with the direction of the motion
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.5f, 0.1f, true, 0.2f, 0.03f), 0.2f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, -0.5f, -0.1f, true, 0.2f, 0.03f), -0.2f);
+	// Starting from standstill: the throttle gives the direction
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.9f, 0.f, true, 0.2f, 0.03f), 0.2f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, -0.9f, 0.01f, true, 0.2f, 0.03f), -0.2f);
+	// Standstill: no throttle and no measurable motion
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.f, 0.f, true, 0.2f, 0.03f), 0.f);
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.f, -0.02f, true, 0.2f, 0.03f), 0.f);
+	// A negative minimum speed is ignored
+	EXPECT_FLOAT_EQ(RoverControl::steeringSpeed(true, 0.5f, 0.1f, true, -1.f, 0.03f), 0.1f);
+}

@@ -67,3 +67,31 @@ parameters:
         increment: 0.01
         decimal: 2
         default: 1
+
+      RA_RATE_SPD_SRC:
+        description:
+          short: Speed source of the yaw rate controller
+          long: |
+            The yaw rate controller needs the forward speed to turn a yaw rate into a steering angle.
+            Throttle: Speed estimated from the throttle and RO_MAX_THR_SPEED. Needs no speed estimate,
+            but is wrong while the rover accelerates or brakes.
+            Measured speed: Measured forward speed while it is valid, the throttle based estimate otherwise.
+        type: enum
+        values:
+          0: Throttle
+          1: Measured speed
+        default: 0
+
+      RA_RATE_SPD_MIN:
+        description:
+          short: Minimum speed of the yaw rate controller with the measured speed
+          long: |
+            Below this speed the yaw rate controller steers as if the rover drove at this speed.
+            Only used with RA_RATE_SPD_SRC set to the measured speed.
+        type: float
+        unit: m/s
+        min: 0.05
+        max: 2
+        increment: 0.01
+        decimal: 2
+        default: 0.2

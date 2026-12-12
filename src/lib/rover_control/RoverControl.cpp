@@ -245,6 +245,30 @@ void globalToLocalSetpointTriplet(Vector2f &curr_wp_ned, Vector2f &prev_wp_ned, 
 	}
 }
 
+float steeringSpeed(const bool use_measured_speed, const float throttle_speed, const float measured_speed,
+		    const bool measured_speed_valid, const float min_speed, const float speed_threshold)
+{
+	if (!use_measured_speed || !measured_speed_valid || !PX4_ISFINITE(measured_speed)) {
+		return throttle_speed;
+	}
+
+	float direction{0.f};
+
+	if (fabsf(measured_speed) > speed_threshold) {
+		// Moving: the rover's own motion decides, also against the throttle (braking with a reversed throttle)
+		direction = sign(measured_speed);
+
+	} else if (fabsf(throttle_speed) > FLT_EPSILON) {
+		// Starting to drive: the throttle decides
+		direction = sign(throttle_speed);
+
+	} else {
+		return 0.f; // Standstill
+	}
+
+	return direction * math::max(fabsf(measured_speed), math::max(min_speed, 0.f));
+}
+
 float calcWaypointTransitionAngle(Vector2f &prev_wp_ned, Vector2f &curr_wp_ned, Vector2f &next_wp_ned)
 {
 	// Sanitize inputs
